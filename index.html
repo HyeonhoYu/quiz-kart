@@ -111,11 +111,12 @@ button,input,select,textarea{font:inherit;color:inherit}
     <div class="chip">Place<b id="hPos">6th</b></div>
     <div class="chip" id="hStWrap">Stamps<b id="hSt">0/1</b></div>
     <div class="chip">Time<b id="hTime">0:00</b></div>
+    <div class="chip" id="hTeam" hidden></div>
     <div class="chip" id="hFx" hidden></div>
     <div class="item"><div class="chip" id="hItemName">No items</div><div class="slot" id="hItem"></div><div class="slot s2" id="hItem2"></div></div>
   </div>
   <div class="speedo" id="speedo" hidden><b id="hSpd">0</b> mph</div>
-  <div class="board" id="board" hidden><h3 id="boardTitle">Live standings</h3><ol id="boardList"></ol><div class="ctl" id="boardCtl"></div></div>
+  <div class="board" id="board" hidden><h3 id="boardTitle">Live standings</h3><div class="tboard" id="teamBoard" hidden></div><ol id="boardList"></ol><div class="ctl" id="boardCtl"></div></div>
   <div class="banner" id="banner"></div>
   <div class="toast" id="toast"></div>
   <div class="touch" id="touch">
@@ -161,6 +162,18 @@ button,input,select,textarea{font:inherit;color:inherit}
 .plist span{background:var(--bg);border:2px solid var(--line);border-radius:999px;padding:3px 12px;font-weight:800;display:inline-flex;gap:6px;align-items:center}
 .plist i{width:10px;height:10px;border-radius:50%}
 .note{font-size:14px;color:var(--muted);margin:8px 0 0}
+.plist.hl span{padding:3px 4px 3px 12px}
+.plist .mini{border:0;background:transparent;font:800 12px Nunito;color:var(--muted);cursor:pointer;min-height:30px;padding:0 6px;border-radius:8px}
+.plist .mini:hover{background:var(--line);color:var(--ink)}
+.plist input{font:700 14px Nunito;width:9em;min-height:30px;border:2px solid var(--line);border-radius:8px;padding:2px 6px;background:var(--panel)}
+.teamcol{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0 12px}
+.teamcol>div{border-radius:12px;padding:8px 10px;background:var(--bg);border-top:6px solid}
+.teamcol b{display:block;margin-bottom:4px}
+.teamcol .plist{margin:0;min-height:0}
+.tboard{display:grid;gap:3px;margin:0 0 8px;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.2)}
+.tboard div{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:8px;align-items:center;font-weight:800}
+.tboard i{width:12px;height:12px;border-radius:3px}
+.board li button{border:0;background:rgba(255,255,255,.12);color:#fff;font:800 11px Nunito;border-radius:6px;padding:2px 6px;cursor:pointer;margin-left:4px}
 .err{color:var(--red);font-weight:800;min-height:22px;margin-top:6px}
 </style>
   <div class="ov" id="ovStart">
@@ -213,7 +226,8 @@ button,input,select,textarea{font:inherit;color:inherit}
       <p class="sub">Students open this same web address, choose Join class, and type the code. No accounts needed.</p>
       <div class="code" id="hostCode">----</div>
       <strong id="hostCount">Waiting for racers...</strong>
-      <div class="plist" id="hostList"></div>
+      <div class="plist hl" id="hostList"></div>
+      <div class="row" id="teamCtl" hidden style="margin-bottom:12px"><button class="btn alt sm" id="teamShuffle">Shuffle teams</button></div>
       <div class="row"><button class="btn" id="hostStart" disabled>Start the race</button><button class="btn alt" id="hostClose">Close room</button></div>
       <p class="note" id="hostSetNote"></p>
     </div>
@@ -285,6 +299,7 @@ td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-n
       <table class="stack" id="rTable"><thead id="rHead"></thead><tbody id="rRows"></tbody></table>
       <div class="row" style="margin-top:16px" id="rBtns">
         <button class="btn" id="again">Race again</button>
+        <button class="btn alt" id="dlCsv">Download CSV</button>
         <button class="btn alt" id="copyRes">Copy results</button>
         <button class="btn alt" id="resMenu">Back to pit lane</button>
       </div>
@@ -307,6 +322,13 @@ textarea{width:100%;min-height:300px;font:15px/1.5 ui-monospace,Menlo,Consolas,m
 .presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .presets button{min-height:40px;padding:6px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);font-weight:700;cursor:pointer}
 .msg{font-weight:800;min-height:24px;margin-top:8px}
+.setbar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.setbtns{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.btn.sm{min-height:40px;padding:6px 12px;font-size:14px}
+.filebtn{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.foot{max-width:1240px;margin:0 auto;padding:18px max(2vw,12px) 40px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;color:var(--muted);font-size:14px;border-top:2px solid var(--line)}
+.coffee{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border-radius:12px;background:var(--yel);color:#2b2200;font-weight:800;text-decoration:none;box-shadow:0 3px 0 #c99a00}
+.coffee svg{width:20px;height:20px}
 .scroll{overflow-x:auto}
 </style>
 <section class="ed" id="editor">
@@ -314,12 +336,16 @@ textarea{width:100%;min-height:300px;font:15px/1.5 ui-monospace,Menlo,Consolas,m
   <p class="lead">Type your own questions and set the race rules. Each lap has one quiz arch, so a 3-lap race asks every racer 3 questions. In a class room, your saved set and your chosen course are sent to every student's kart when you press Start.</p>
   <div class="grid2">
     <div class="box">
-      <h3>Question set</h3>
+      <h3>Question sets</h3>
+      <div class="setbar">
+        <label class="field" style="flex:2 1 220px">Set in use<select id="setPick"></select></label>
+        <div class="setbtns"><button class="btn alt sm" id="setNew">New set</button><button class="btn alt sm" id="setDup">Duplicate</button><button class="btn alt sm" id="setDel">Delete</button></div>
+      </div>
       <label class="field">Set name<input id="setName" maxlength="40"></label>
       <div class="presets" id="presets"></div>
       <textarea id="qArea" spellcheck="false" aria-label="Questions, one per line"></textarea>
-      <p class="help">One question per line: <code>Question | Correct answer | Wrong 1 | Wrong 2 | Wrong 3</code>. Give at least one wrong answer; choices are shuffled in the race. Up to 60 questions.</p>
-      <div class="row"><button class="btn" id="saveQ">Save questions</button><button class="btn alt" id="copyQ">Copy set</button></div>
+      <p class="help">One question per line: <code>Question | Correct answer | Wrong 1 | Wrong 2 | Wrong 3</code>. You can also copy rows straight from Excel or Google Sheets (columns in that order) and paste them here; they turn into this format automatically. Give at least one wrong answer. Up to 60 questions per set.</p>
+      <div class="row"><button class="btn" id="saveQ">Save this set</button><label class="btn alt filebtn">Import CSV or TXT<input type="file" id="qFile" accept=".csv,.txt,.tsv,text/csv,text/plain" hidden></label><button class="btn alt" id="copyQ">Copy set</button></div>
       <div class="msg" id="qSaveMsg" aria-live="polite"></div>
     </div>
     <div>
@@ -331,6 +357,8 @@ textarea{width:100%;min-height:300px;font:15px/1.5 ui-monospace,Menlo,Consolas,m
         </div>
         <label class="field">Correct answers needed to finish<select id="sStamps"><option value="0" selected>Off, anyone can finish</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
         <p class="help">If this is on, a racer who crosses the line short of correct answers drives another lap and gets another question. Longer courses take about 25 to 50 seconds a lap.</p>
+        <label class="field">Team mode (class rooms)<select id="sTeams"><option value="0" selected>Off, everyone for themselves</option><option value="2">2 teams</option><option value="3">3 teams</option><option value="4">4 teams</option></select></label>
+        <p class="help">Team points: 10 for every correct answer, 5 for finishing, and a bonus of 6, 4 or 2 for the first three across the line. Karts take their team's colour.</p>
         <button class="btn" id="saveS">Save rules</button>
         <div class="msg" id="sSaveMsg" aria-live="polite"></div>
       </div>
@@ -342,6 +370,10 @@ textarea{width:100%;min-height:300px;font:15px/1.5 ui-monospace,Menlo,Consolas,m
     </div>
   </div>
 </section>
+<footer class="foot">
+  <span>Quiz Kart Grand Prix · made for classrooms by Henry Yu</span>
+  <a class="coffee" href="https://buymeacoffee.com/henryyu" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z" fill="#fff" stroke="#2b2200" stroke-width="1.6"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17" fill="none" stroke="#2b2200" stroke-width="1.6"/><path d="M8 3c0 1.2 1 1.2 1 2.4M12 3c0 1.2 1 1.2 1 2.4" stroke="#2b2200" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>Buy me a coffee</a>
+</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -389,21 +421,36 @@ Who proposed multiple intelligences? | Howard Gardner | Lev Vygotsky | Erik Erik
 The top level of revised Bloom's taxonomy is | Create | Remember | Apply | Evaluate
 Learning by doing is closely tied to | John Dewey | Ivan Pavlov | Edward Thorndike | Jerome Kagan`
 };
-let qset=LS.get('qk_set',{name:"Mixed warm-up",text:PRESETS["Mixed warm-up"]});
+let sets=LS.get('qk_sets',null);if(!Array.isArray(sets)||!sets.length||!sets.every(x=>x&&typeof x.text==='string'))sets=[LS.get('qk_set',{name:"Mixed warm-up",text:PRESETS["Mixed warm-up"]})];
+let curSet=Math.min(Math.max(0,LS.get('qk_cur',0)|0),sets.length-1),qset=sets[curSet];
+function saveSets(){LS.set('qk_sets',sets);LS.set('qk_cur',curSet);qset=sets[curSet]}
+const TEAMS=[{n:'Red',c:'#e63b2e'},{n:'Blue',c:'#2f7de1'},{n:'Green',c:'#2fa84f'},{n:'Gold',c:'#f2b705'}];
 let rules=LS.get('qk_rules',{laps:3,stamps:0,time:15});
-if(!(rules.stamps<=3))rules.stamps=0;if(![2,3,4,5,6,8].includes(+rules.laps))rules.laps=3;if(!rules.time)rules.time=15;
+if(!(rules.stamps<=3))rules.stamps=0;if(![0,2,3,4].includes(+rules.teams))rules.teams=0;if(![2,3,4,5,6,8].includes(+rules.laps))rules.laps=3;if(!rules.time)rules.time=15;
 let stats=LS.get('qk_stats',{});
 let soundOn=LS.get('qk_sound',true);$('sndOn').checked=soundOn;$('sndOn2').checked=soundOn;
-function parseQs(text){return text.split(/\r?\n/).map(l=>l.split('|').map(s=>s.trim())).filter(p=>p.length>=3&&p[0]&&p[1]).map(p=>({q:p[0].slice(0,200),a:p[1].slice(0,80),w:p.slice(2,5).filter(Boolean).map(s=>s.slice(0,80))})).filter(o=>o.w.length).slice(0,60)}
-function setInfo(){const n=parseQs(qset.text).length;$('setInfo').textContent=`Question set: ${qset.name} (${n} questions) · ${rules.laps} laps, 1 question per lap`}
+function csvSplit(l){const out=[];let cur='',q=false;for(let i=0;i<l.length;i++){const c=l[i];if(q){if(c==='"'){if(l[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}else if(c==='"')q=true;else if(c===','){out.push(cur);cur=''}else cur+=c}out.push(cur);return out}
+function splitLine(l){if(l.includes('|'))return l.split('|');if(l.includes('\t'))return l.split('\t');const c=csvSplit(l);return c.length>=3?c:[l]}
+function toPipes(text){return text.split(/\r?\n/).map(l=>{if(!l.trim())return'';const p=splitLine(l).map(x=>x.trim());if(/^(question|questions|q)$/i.test(p[0]||''))return'';while(p.length>2&&!p[p.length-1])p.pop();return p.length>=2?p.join(' | '):l.trim()}).filter(Boolean).join('\n')}
+function parseQs(text){return text.split(/\r?\n/).map(l=>splitLine(l).map(s=>s.trim())).filter(p=>p.length>=3&&p[0]&&p[1]&&!/^(question|questions|q)$/i.test(p[0])).map(p=>({q:p[0].slice(0,200),a:p[1].slice(0,80),w:p.slice(2,5).filter(Boolean).map(s=>s.slice(0,80))})).filter(o=>o.w.length).slice(0,60)}
+function setInfo(){const n=parseQs(qset.text).length;$('setInfo').textContent=`Question set: ${qset.name} (${n} questions) · ${rules.laps} laps, 1 question per lap`+(rules.teams?` · ${rules.teams} teams in class rooms`:'')}
 
 /* ================= editor ================= */
 $('presets').innerHTML=Object.keys(PRESETS).map(k=>`<button type="button" data-p="${esc(k)}">Load: ${esc(k)}</button>`).join('');
 $('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('setName').value=b.dataset.p;$('qArea').value=PRESETS[b.dataset.p];$('qSaveMsg').textContent='Loaded. Press Save questions to use it.'});
-function fillEditor(){$('setName').value=qset.name;$('qArea').value=qset.text;$('sLaps').value=rules.laps;$('sStamps').value=rules.stamps;$('sTime').value=rules.time;renderAllStats()}
-$('saveQ').onclick=()=>{const t=$('qArea').value,n=parseQs(t).length;if(n<1){$('qSaveMsg').textContent='No valid lines yet. Check the | separators.';return}qset={name:$('setName').value.trim().slice(0,40)||'My questions',text:t};LS.set('qk_set',qset);$('qSaveMsg').textContent=`Saved ${n} questions.`;setInfo()};
+function renderSetPick(){$('setPick').innerHTML=sets.map((st,i)=>`<option value="${i}"${i===curSet?' selected':''}>${esc(st.name)} (${parseQs(st.text).length} questions)</option>`).join('')}
+function fillEditor(){renderSetPick();$('setName').value=qset.name;$('qArea').value=qset.text;$('sLaps').value=rules.laps;$('sStamps').value=rules.stamps;$('sTime').value=rules.time;$('sTeams').value=rules.teams;renderAllStats()}
+$('setPick').onchange=e=>{curSet=+e.target.value;saveSets();fillEditor();setInfo();$('qSaveMsg').textContent=`Now using ${qset.name}.`};
+$('setNew').onclick=()=>{sets.push({name:'New set '+(sets.length+1),text:''});curSet=sets.length-1;saveSets();fillEditor();setInfo();$('qArea').focus();$('qSaveMsg').textContent='New empty set. Type or paste questions, then save.'};
+$('setDup').onclick=()=>{const c=sets[curSet];sets.push({name:(c.name+' copy').slice(0,40),text:c.text});curSet=sets.length-1;saveSets();fillEditor();setInfo();$('qSaveMsg').textContent='Copied. Rename it and edit away.'};
+$('setDel').onclick=()=>{const b=$('setDel');if(sets.length<2){$('qSaveMsg').textContent='Keep at least one set.';return}
+ if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete'},3000);return}
+ delete b.dataset.sure;b.textContent='Delete';const gone=sets[curSet].name;sets.splice(curSet,1);curSet=Math.max(0,curSet-1);saveSets();fillEditor();setInfo();$('qSaveMsg').textContent=`Deleted ${gone}.`};
+$('qArea').addEventListener('paste',e=>{const t=(e.clipboardData||window.clipboardData).getData('text');if(!t||!t.includes('\t'))return;e.preventDefault();const a=$('qArea'),conv=toPipes(t);a.setRangeText(conv,a.selectionStart,a.selectionEnd,'end');$('qSaveMsg').textContent=`Pasted ${parseQs(conv).length} questions from a spreadsheet. Press Save this set.`});
+$('qFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const conv=toPipes(await f.text());const a=$('qArea');a.value=a.value.trim()?a.value.trim()+'\n'+conv:conv;if(!$('setName').value.trim()||/^New set/.test($('setName').value))$('setName').value=f.name.replace(/\.[^.]+$/,'').slice(0,40);$('qSaveMsg').textContent=`Imported ${parseQs(conv).length} questions from ${f.name}. Press Save this set.`}catch(err){$('qSaveMsg').textContent='Could not read that file.'}e.target.value=''};
+$('saveQ').onclick=()=>{const t=toPipes($('qArea').value),n=parseQs(t).length;if(n<1){$('qSaveMsg').textContent='No valid lines yet. Each line needs a question, the correct answer and at least one wrong answer.';return}sets[curSet]={name:$('setName').value.trim().slice(0,40)||'My questions',text:t};saveSets();$('qArea').value=t;renderSetPick();$('qSaveMsg').textContent=`Saved ${n} questions in ${qset.name}.`;setInfo()};
 $('copyQ').onclick=async()=>{try{await navigator.clipboard.writeText($('qArea').value);$('qSaveMsg').textContent='Copied to clipboard.'}catch(e){$('qSaveMsg').textContent='Copy was blocked; select the text and copy it.'}};
-$('saveS').onclick=()=>{rules={laps:+$('sLaps').value,stamps:+$('sStamps').value,time:+$('sTime').value};LS.set('qk_rules',rules);$('sSaveMsg').textContent='Rules saved.';setInfo()};
+$('saveS').onclick=()=>{rules={laps:+$('sLaps').value,stamps:+$('sStamps').value,time:+$('sTime').value,teams:+$('sTeams').value};LS.set('qk_rules',rules);$('sSaveMsg').textContent='Rules saved.';setInfo()};
 function renderAllStats(){const e=Object.entries(stats);$('allStats').innerHTML=e.length?e.sort((a,b)=>a[1].c/a[1].t-b[1].c/b[1].t).map(([q,s])=>`<tr><td>${esc(q)}</td><td class="num">${s.t}</td><td class="num">${Math.round(100*s.c/s.t)}%</td></tr>`).join(''):'<tr><td colspan="3" style="color:var(--muted)">No answers recorded yet. Race once and the hardest questions show at the top.</td></tr>'}
 $('resetStats').onclick=()=>{const b=$('resetStats');if(b.dataset.sure){stats={};LS.set('qk_stats',stats);renderAllStats();b.textContent='Clear stats';delete b.dataset.sure}else{b.dataset.sure=1;b.textContent='Tap again to clear'}};
 $('toEditor').onclick=()=>{fillEditor();$('editor').scrollIntoView({behavior:'smooth'})};
@@ -605,7 +652,7 @@ function newKart(name,col,idx,lane,isMe){const a=dir(idx),nx=-Math.sin(a),ny=Mat
 const prog=k=>k.lap*N+k.idx+(k.done?1e6-k.time:0);
 function nextQ(){if(!pool.length)pool=shuffle(raceSet.qs.map((q,i)=>({...q,i})));return pool.pop()}
 
-function beginRace(){hideAll();$('hud').hidden=false;$('speedo').hidden=false;$('board').hidden=mode!=='class';$('hStWrap').hidden=!raceRules.stamps;
+function beginRace(){hideAll();{const t=mode==='class'&&me&&me.team>=0?TEAMS[me.team]:null;$('hTeam').hidden=!t;if(t){$('hTeam').textContent='Team '+t.n;$('hTeam').style.background=t.c}}$('hud').hidden=false;$('speedo').hidden=false;$('board').hidden=mode!=='class';$('hStWrap').hidden=!raceRules.stamps;
  state='count';countT=3.2;raceT=0;inkT=0;qLog=[];finishOrder=[];pool=[];keys={};shake=0;flash=0;if(ready3D){hoodMats[0].color.set(me.col);hoodMats[1].color.set(new THREE.Color(me.col).multiplyScalar(.6));armMat.color.set(new THREE.Color(me.col).multiplyScalar(.75))}updHud()}
 function startSolo(){const qs=parseQs(qset.text);if(!qs.length){toast('Add questions in Teacher setup first');return}
  initAudio();mode='solo';raceRules={...rules};raceSet={name:qset.name,qs};skill=+$('pdiff').value;setCourse(course);clearMeshes();
@@ -729,8 +776,8 @@ function finishRace(){state='finish';banner('FINISH!',1600);sendPresence(true);
 
 /* ================= HUD ================= */
 function standings(){if(mode==='solo')return[...karts].sort((a,b)=>prog(b)-prog(a)).map(k=>({name:k.name,col:k.col,me:k.isMe,done:k.done,time:k.time,lap:k.lap}));
- const list=[];remotes.forEach(r=>{if(r.racer)list.push({name:r.name,col:r.col,me:false,done:r.done,time:r.t,lap:r.lap,idx:r.idx,correct:r.log.filter(x=>x[1]).length,asked:r.log.length})});
- if(me&&mode==='class'&&!isHost)list.push({name:me.name,col:me.col,me:true,done:me.done,time:me.time,lap:me.lap,idx:me.idx,correct:qLog.filter(x=>x.ok).length,asked:qLog.length});
+ const list=[];remotes.forEach((r,peer)=>{if(r.racer)list.push({peer,name:r.name,col:r.col,team:r.tm,log:r.log,me:false,done:r.done,time:r.t,lap:r.lap,idx:r.idx,correct:r.log.filter(x=>x[1]).length,asked:r.log.length})});
+ if(me&&mode==='class'&&!isHost)list.push({peer:myPeer,team:me.team,log:qLog.map(x=>[x.i,x.ok?1:0]),name:me.name,col:me.col,me:true,done:me.done,time:me.time,lap:me.lap,idx:me.idx,correct:qLog.filter(x=>x.ok).length,asked:qLog.length});
  return list.sort((a,b)=>(b.done?1e7-b.time:b.lap*N+b.idx)-(a.done?1e7-a.time:a.lap*N+a.idx))}
 function updHud(){if(!me||isHost)return;const st=standings();const place=st.findIndex(s=>s.me)+1;
  $('hLap').textContent=`${Math.max(1,Math.min(me.lap+1,raceRules.laps))}/${raceRules.laps}`;$('hPos').textContent=ord(place||1);
@@ -739,7 +786,11 @@ function updHud(){if(!me||isHost)return;const st=standings();const place=st.find
  const fx=me.boost>0?['fx-good',`Turbo ${Math.ceil(me.boost)}s`]:me.slow>0?['fx-bad',`${inkT>0?'Ink':'Slowed'} ${Math.ceil(me.slow)}s`]:me.spin>0?['fx-bad','Spinning']:null;
  $('hFx').hidden=!fx;if(fx){$('hFx').className='chip '+fx[0];$('hFx').textContent=fx[1]}
  $('hSpd').textContent=Math.round(Math.abs(me.v)/5.2);if(mode==='class')renderBoard(st)}
-function renderBoard(st){$('boardList').innerHTML=st.slice(0,40).map((s,i)=>`<li><span>${ord(i+1)}</span><i style="background:${safeCol(s.col)}"></i><span>${esc(s.name)}${s.me?' (you)':''}</span><span>${s.done?fmt(s.time):'lap '+Math.max(1,Math.min(s.lap+1,raceRules.laps))}</span></li>`).join('')||'<li><span></span><i></i><span>No racers yet</span><span></span></li>'}
+function playerPoints(st){const fin=st.filter(s=>s.done).sort((a,b)=>a.time-b.time);const pts=new Map();st.forEach(s=>{const r=fin.indexOf(s);pts.set(s,(s.correct||0)*10+(s.done?5:0)+(r===0?6:r===1?4:r===2?2:0))});return pts}
+function teamScores(st){const n=raceRules.teams||0;if(!n)return[];const pts=playerPoints(st);const T=TEAMS.slice(0,n).map((t,i)=>({i,n:t.n,c:t.c,pts:0,racers:0,correct:0}));st.forEach(s=>{const t=T[s.team];if(t){t.pts+=pts.get(s);t.racers++;t.correct+=s.correct||0}});return T.sort((a,b)=>b.pts-a.pts)}
+function teamCards(st){const ts=teamScores(st);if(!ts.length)return'';return`<div class="teamcol">${ts.map((t,i)=>`<div style="border-top-color:${t.c}"><b>${i===0&&t.pts>0?'Leading: ':''}Team ${esc(t.n)}</b>${t.pts} points · ${t.correct} correct · ${t.racers} racers</div>`).join('')}</div>`}
+function renderBoard(st){const ts=teamScores(st);$('teamBoard').hidden=!ts.length;$('teamBoard').innerHTML=ts.map(t=>`<div><i style="background:${t.c}"></i><span>Team ${esc(t.n)}</span><span>${t.pts} pts</span></div>`).join('');
+ $('boardList').innerHTML=st.slice(0,40).map((s,i)=>`<li><span>${ord(i+1)}</span><i style="background:${safeCol(s.col)}"></i><span>${esc(s.name)}${s.me?' (you)':''}${isHost&&s.peer?`<button data-kick="${esc(s.peer)}">${armed(s.peer)?'Sure?':'Remove'}</button>`:''}</span><span>${s.done?fmt(s.time):'lap '+Math.max(1,Math.min(s.lap+1,raceRules.laps))}</span></li>`).join('')||'<li><span></span><i></i><span>No racers yet</span><span></span></li>'}
 
 /* ================= class rooms ================= */
 let roomApi=null,rm=null,isHost=false,roomCode='',remotes=new Map(),setupBuf={},raceId='',myPeer='',lastPres=0,zapSeen=0,hostStarted=false;
@@ -780,14 +831,15 @@ function makeFirebaseRooms(){const cfg=window.QK_FIREBASE_CONFIG||{};if(!cfg.dat
     onPeers(fn){peerCbs.push(fn);sched();return()=>{const i=peerCbs.indexOf(fn);if(i>=0)peerCbs.splice(i,1)}},
     peers(){return Object.keys(meta).map(k=>({peer:k,isMe:k===pid,sameTab:k===pid,presence:toPres(k)}))},
     connected(){return conn},
+    removePeer(p){return Promise.all([base.child('players/'+p).remove(),base.child('pos/'+p).remove()]).catch(()=>{})},
     async leave(){offs.forEach(f=>f());try{await meRef.remove();await posRef.remove();if(opts.create){base.onDisconnect().cancel();await base.remove()}}catch(e){}}};
    return R}}}
 roomApi=makeFirebaseRooms();
 if(!roomApi){const m='Class rooms are not set up yet. Solo races still work. To turn on class rooms, paste a Firebase config at the top of index.html (see the setup guide).';$('joinErr').textContent=m;$('hostErr').textContent=m}
-function readPeer(p){const pr=p.presence||{};return{name:String(pr.name||'Racer').slice(0,14),col:safeCol(String(pr.col||'')),racer:pr.role==='racer',host:pr.role==='host',x:+pr.x||0,y:+pr.y||0,a:+pr.a||0,lap:+pr.lap||0,idx:+pr.idx||0,done:!!pr.done,t:+pr.t||0,boost:!!pr.b,slow:!!pr.s,shield:!!pr.sh,spd:+pr.v||0,log:Array.isArray(pr.log)?pr.log.slice(0,40).filter(e=>Array.isArray(e)):[],zap:pr.zap,race:String(pr.race||'')}}
+function readPeer(p){const pr=p.presence||{};return{name:String(pr.name||'Racer').slice(0,14),col:safeCol(String(pr.col||'')),racer:pr.role==='racer',host:pr.role==='host',x:+pr.x||0,y:+pr.y||0,a:+pr.a||0,lap:+pr.lap||0,idx:+pr.idx||0,done:!!pr.done,t:+pr.t||0,boost:!!pr.b,slow:!!pr.s,shield:!!pr.sh,spd:+pr.v||0,log:Array.isArray(pr.log)?pr.log.slice(0,40).filter(e=>Array.isArray(e)):[],zap:pr.zap,race:String(pr.race||''),tm:Number.isInteger(pr.tm)&&pr.tm>=0&&pr.tm<4?pr.tm:-1,teamOf:pr.teamOf&&typeof pr.teamOf==='object'?pr.teamOf:null,teams:+pr.teams||0}}
 function onPeersChange(ch){
  ch.peers.forEach(p=>{if(p.isMe&&p.sameTab){myPeer=p.peer;return}if(p.isMe&&!p.sameTab)return;const d=readPeer(p);const r=remotes.get(p.peer);
-  if(r){Object.assign(r,{name:d.name,col:d.col,racer:d.racer,host:d.host,lap:d.lap,idx:d.idx,done:d.done,t:d.t,boost:d.boost,slow:d.slow,shield:d.shield,spd:d.spd,log:d.log,race:d.race});r.tx=d.x;r.ty=d.y;r.ta=d.a}
+  if(r){if(r.name!==d.name&&ready3D){const m=meshes.get(p.peer);if(m){scene.remove(m);meshes.delete(p.peer)}}Object.assign(r,{tm:d.tm,teamOf:d.teamOf,teams:d.teams,name:d.name,col:d.col,racer:d.racer,host:d.host,lap:d.lap,idx:d.idx,done:d.done,t:d.t,boost:d.boost,slow:d.slow,shield:d.shield,spd:d.spd,log:d.log,race:d.race});r.tx=d.x;r.ty=d.y;r.ta=d.a}
   else remotes.set(p.peer,{...d,tx:d.x,ty:d.y,ta:d.a});
   if(d.zap&&d.zap.n>zapSeen&&Array.isArray(d.zap.to)&&d.zap.to.includes(myPeer)&&me&&state==='race'&&!isHost){zapSeen=d.zap.n;if(!me.shield)me.slow=Math.max(me.slow,4);else me.shield=false;toast(`${d.name} zapped you!`)}});
  ch.left.forEach(p=>{remotes.delete(p.peer);if(ready3D){const m=meshes.get(p.peer);if(m){scene.remove(m);meshes.delete(p.peer)}}});
@@ -798,11 +850,13 @@ async function joinRoom(code,host){if(!roomApi)return false;try{rm=await roomApi
  roomCode=code;isHost=host;remotes.clear();rm.onPeers(onPeersChange);
  rm.on('setup',m=>{if(isHost||m.isMe)return;const d=m.data||{};if(typeof d.id!=='string'||typeof d.s!=='string')return;const b=setupBuf[d.id]||(setupBuf[d.id]={parts:[],n:d.n});b.parts[d.i]=d.s;
   if(b.parts.filter(x=>typeof x==='string').length===b.n){try{const obj=JSON.parse(b.parts.join(''));if(state==='lobby'||(state==='results'&&raceId!==d.id))startClass(obj,d.id)}catch(e){}}});
+ rm.on('kick',async m=>{if(isHost)return;const d=m.data||{};if(d.to!==myPeer)return;clearInterval(resTimer);await leaveRoom();showStart();document.querySelector('[data-tab=join]').click();$('joinErr').textContent='Your teacher removed you from the room.'});
+ rm.on('rename',m=>{if(isHost)return;const d=m.data||{};if(d.to!==myPeer||typeof d.name!=='string')return;const nm=d.name.trim().slice(0,14)||'Racer';$('pname').value=nm;if(me){me.name=nm;sendPresence(true);toast(`Your teacher changed your name to ${nm}`)}else{rm.presence({name:nm}).catch(()=>{});renderLobby();$('lobbyMsg').textContent=`Your teacher changed your name to ${nm}. Waiting for the race to start.`}});
  rm.on('end',m=>{if(isHost||m.isMe)return;if(state!=='lobby'&&state!=='menu'&&!(state==='results'&&!me))showStudentResults(true)});
  return true}
 async function leaveRoom(){try{if(rm)await rm.leave()}catch(e){}rm=null;isHost=false;hostStarted=false;remotes.clear();clearMeshes()}
 function sendPresence(force){if(!rm||isHost||!me)return;const now=performance.now();if(!force&&now-lastPres<200)return;lastPres=now;
- rm.presence({role:'racer',name:me.name,col:me.col,race:raceId,x:Math.round(me.x),y:Math.round(me.y),a:+me.a.toFixed(2),v:Math.round(me.v),lap:me.lap,idx:me.idx,done:me.done,t:+me.time.toFixed(1),b:me.boost>0?1:0,s:me.slow>0?1:0,sh:me.shield?1:0,log:qLog.map(x=>[x.i,x.ok?1:0])}).catch(()=>{})}
+ rm.presence({role:'racer',name:me.name,col:me.col,race:raceId,x:Math.round(me.x),y:Math.round(me.y),a:+me.a.toFixed(2),v:Math.round(me.v),lap:me.lap,idx:me.idx,done:me.done,t:+me.time.toFixed(1),b:me.boost>0?1:0,s:me.slow>0?1:0,sh:me.shield?1:0,tm:me.team>=0?me.team:-1,log:qLog.map(x=>[x.i,x.ok?1:0])}).catch(()=>{})}
 
 $('joinBtn').onclick=async()=>{initAudio();const code=$('jcode').value.trim().toLowerCase();$('joinErr').textContent='';
  if(!/^[a-z0-9]{4}$/.test(code)){$('joinErr').textContent='Type the 4-character code.';return}
@@ -812,15 +866,19 @@ $('joinBtn').onclick=async()=>{initAudio();const code=$('jcode').value.trim().to
  mode='class';clearMeshes();me=null;rm.presence({role:'racer',name:myName(),col:$('pcolor').value,race:''}).catch(()=>{});
  hideAll();state='lobby';$('lobbyMsg').textContent='Waiting for your teacher to start the race.';$('ovLobby').hidden=false;renderLobby()};
 $('lobbyLeave').onclick=async()=>{await leaveRoom();showStart()};
-function renderLobby(){const list=[...remotes.values()].filter(r=>r.racer);const mine=`<span><i style="background:${safeCol($('pcolor').value)}"></i>${esc(myName())} (you)</span>`;
+function hostInfo(){for(const r of remotes.values())if(r.host)return r;return null}
+function renderLobby(){const list=[...remotes.values()].filter(r=>r.racer);const h=hostInfo(),tOf=h&&h.teams&&h.teamOf?h.teamOf:null,myT=tOf&&Number.isInteger(tOf[myPeer])?tOf[myPeer]:-1;
+ if(state==='lobby'&&myT>=0&&TEAMS[myT])$('lobbyMsg').textContent=`You are on Team ${TEAMS[myT].n}. Waiting for your teacher to start the race.`;
+ const mine=`<span><i style="background:${myT>=0?TEAMS[myT].c:safeCol($('pcolor').value)}"></i>${esc(myName())} (you)</span>`;
  $('lobbyList').innerHTML=mine+list.map(r=>`<span><i style="background:${r.col}"></i>${esc(r.name)}</span>`).join('')}
 function startClass(obj,id){if(!obj||!Array.isArray(obj.qs)||!obj.qs.length)return;
  raceSet={name:String(obj.name||'Class set').slice(0,40),qs:obj.qs.slice(0,60).map(q=>({q:String(q.q||'').slice(0,200),a:String(q.a||'').slice(0,80),w:(Array.isArray(q.w)?q.w:[]).slice(0,3).map(s=>String(s).slice(0,80))})).filter(q=>q.q&&q.a&&q.w.length)};
- raceRules={laps:Math.min(8,Math.max(1,+obj.laps||3)),stamps:Math.min(3,Math.max(0,+obj.stamps||0)),time:Math.min(60,Math.max(5,+obj.time||15))};
+ raceRules={laps:Math.min(8,Math.max(1,+obj.laps||3)),stamps:Math.min(3,Math.max(0,+obj.stamps||0)),time:Math.min(60,Math.max(5,+obj.time||15)),teams:[0,2,3,4].includes(+obj.teams)?+obj.teams:0};
  raceId=id;mode='class';setCourse(COURSES[obj.course]?obj.course:'meadow');remotes.forEach(r=>{r.x=undefined});
  const order=Array.isArray(obj.order)?obj.order:[];let slot=order.indexOf(myPeer);if(slot<0)slot=Math.floor(Math.random()*20);
  const row=Math.floor(slot/2),idx=(N-3-row*5+N)%N;
- me=newKart(myName(),$('pcolor').value,idx,slot%2?40:-40,true);me.lap=-1;karts=[me];beginRace();sendPresence(true)}
+ const tOf=obj.teamOf&&typeof obj.teamOf==='object'?obj.teamOf:{};const myT=raceRules.teams&&Number.isInteger(tOf[myPeer])&&tOf[myPeer]<raceRules.teams?tOf[myPeer]:-1;
+ me=newKart(myName(),myT>=0?TEAMS[myT].c:$('pcolor').value,idx,slot%2?40:-40,true);me.team=myT;me.lap=-1;karts=[me];beginRace();sendPresence(true)}
 
 $('hostBtn').onclick=async()=>{$('hostErr').textContent='';if(!roomApi){$('hostErr').textContent='Class rooms are not set up yet. Paste a Firebase config at the top of index.html.';return}
  const qs=parseQs(qset.text);if(!qs.length){$('hostErr').textContent='Save a question set in Teacher setup first.';return}
@@ -829,16 +887,38 @@ $('hostBtn').onclick=async()=>{$('hostErr').textContent='';if(!roomApi){$('hostE
  if(!ok){$('hostErr').textContent='Could not open a room. Check your internet connection and the Firebase setup, then try again.';return}
  mode='class';me=null;clearMeshes();karts=[];rm.presence({role:'host',name:'Teacher'}).catch(()=>{});
  hideAll();state='host';$('hostCode').textContent=code.toUpperCase();$('ovHost').hidden=false;hostNote();renderHostLobby()};
-function hostNote(){$('hostSetNote').textContent=`${COURSES[course].name} · ${qset.name} · ${parseQs(qset.text).length} questions · ${rules.laps} laps`}
-function renderHostLobby(){if(state!=='host')return;const list=[...remotes.values()].filter(r=>r.racer);
+function hostNote(){$('hostSetNote').textContent=`${COURSES[course].name} · ${qset.name} · ${parseQs(qset.text).length} questions · ${rules.laps} laps`+(rules.teams?` · ${rules.teams} teams`:'')}
+const hostTeams=new Map();let renaming=null,renameVal='',kickArm=null;
+const armed=p=>kickArm&&kickArm.p===p&&Date.now()<kickArm.t;
+function assignTeams(reshuffle){const n=rules.teams||0;const peers=[];remotes.forEach((r,p)=>{if(r.racer)peers.push(p)});
+ [...hostTeams.keys()].forEach(p=>{if(!peers.includes(p)||!n||hostTeams.get(p)>=n)hostTeams.delete(p)});if(!n)return;
+ if(reshuffle){hostTeams.clear();shuffle(peers.slice()).forEach((p,i)=>hostTeams.set(p,i%n))}
+ else peers.forEach(p=>{if(hostTeams.has(p))return;const cnt=Array(n).fill(0);hostTeams.forEach(t=>cnt[t]++);hostTeams.set(p,cnt.indexOf(Math.min(...cnt)))})}
+function hostChip(r,p){if(renaming===p)return`<span data-p="${esc(p)}"><input value="${esc(renameVal||r.name)}" maxlength="14" aria-label="New name"><button class="mini" data-act="ok">Save</button></span>`;
+ return`<span data-p="${esc(p)}"><i style="background:${rules.teams&&hostTeams.has(p)?TEAMS[hostTeams.get(p)].c:r.col}"></i>${esc(r.name)}<button class="mini" data-act="rename">Rename</button><button class="mini" data-act="kick">${armed(p)?'Sure?':'Remove'}</button></span>`}
+function renderHostLobby(){if(state!=='host')return;const list=[];remotes.forEach((r,p)=>{if(r.racer)list.push([p,r])});assignTeams(false);
  $('hostCount').textContent=list.length?`${list.length} racer${list.length>1?'s':''} in the room`:'Waiting for racers...';
- $('hostList').innerHTML=list.map(r=>`<span><i style="background:${r.col}"></i>${esc(r.name)}</span>`).join('');$('hostStart').disabled=!list.length}
+ const n=rules.teams||0;$('teamCtl').hidden=!n||!list.length;
+ if(n){$('hostList').className='teamcol';$('hostList').innerHTML=TEAMS.slice(0,n).map((t,i)=>`<div style="border-top-color:${t.c}"><b>Team ${t.n}</b><div class="plist hl">${list.filter(([p])=>hostTeams.get(p)===i).map(([p,r])=>hostChip(r,p)).join('')||'<em style="color:var(--muted)">Nobody yet</em>'}</div></div>`).join('')}
+ else{$('hostList').className='plist hl';$('hostList').innerHTML=list.map(([p,r])=>hostChip(r,p)).join('')}
+ $('hostStart').disabled=!list.length;if(renaming){const inp=$('hostList').querySelector('input');if(inp&&document.activeElement!==inp){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length)}}
+ if(rm)rm.presence({role:'host',name:'Teacher',teams:n,teamOf:n?Object.fromEntries(hostTeams):null}).catch(()=>{})}
+async function kickPeer(p){try{await rm.emit('kick',{to:p})}catch(e){}if(rm.removePeer)rm.removePeer(p);remotes.delete(p);hostTeams.delete(p);if(ready3D){const m=meshes.get(p);if(m){scene.remove(m);meshes.delete(p)}}renderHostLobby();if(state==='hostrace')renderBoard(standings())}
+function doRename(p,inp){const nm=(inp.value||'').trim().slice(0,14);renaming=null;renameVal='';if(nm&&rm){rm.emit('rename',{to:p,name:nm}).catch(()=>{});const r=remotes.get(p);if(r)r.name=nm}renderHostLobby()}
+$('hostList').addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(!b)return;const p=b.closest('[data-p]').dataset.p;
+ if(b.dataset.act==='rename'){renaming=p;renameVal='';renderHostLobby()}
+ else if(b.dataset.act==='ok')doRename(p,b.parentNode.querySelector('input'));
+ else if(b.dataset.act==='kick'){if(!armed(p)){kickArm={p,t:Date.now()+3000};b.textContent='Sure?';setTimeout(()=>{if(!armed(p))renderHostLobby()},3100);return}kickArm=null;kickPeer(p)}});
+$('hostList').addEventListener('input',e=>{if(e.target.tagName==='INPUT')renameVal=e.target.value});
+$('hostList').addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.key==='Enter'){e.preventDefault();doRename(e.target.closest('[data-p]').dataset.p,e.target)}else if(e.target.tagName==='INPUT'&&e.key==='Escape'){renaming=null;renderHostLobby()}});
+$('boardList').addEventListener('click',e=>{const b=e.target.closest('button[data-kick]');if(!b||!isHost)return;const p=b.dataset.kick;if(!armed(p)){kickArm={p,t:Date.now()+3000};b.textContent='Sure?';return}kickArm=null;kickPeer(p)});
+$('teamShuffle').onclick=()=>{assignTeams(true);renderHostLobby()};
 let setupPayload=null;
 async function sendSetup(){if(!rm||!setupPayload)return;const s=JSON.stringify(setupPayload.obj),parts=[];for(let i=0;i<s.length;i+=1100)parts.push(s.slice(i,i+1100));
  for(let i=0;i<parts.length;i++){try{await rm.emit('setup',{id:setupPayload.id,i,n:parts.length,s:parts[i]})}catch(e){if(e&&/permission/i.test(e.message||'')){toast('Firebase refused the write. Check the database rules in the setup guide.');return}}await new Promise(r=>setTimeout(r,60))}}
 $('hostStart').onclick=async()=>{const qs=parseQs(qset.text);const order=[];remotes.forEach((r,peer)=>{if(r.racer)order.push(peer)});
  raceId='r'+Date.now().toString(36);raceRules={...rules};raceSet={name:qset.name,qs};setCourse(course);
- setupPayload={id:raceId,obj:{name:qset.name,qs,laps:rules.laps,stamps:rules.stamps,time:rules.time,order,course}};hostStarted=true;
+ assignTeams(false);setupPayload={id:raceId,obj:{name:qset.name,qs,laps:rules.laps,stamps:rules.stamps,time:rules.time,teams:rules.teams||0,teamOf:Object.fromEntries(hostTeams),order,course}};hostStarted=true;
  hideAll();state='hostrace';raceT=0;$('board').hidden=false;$('boardTitle').textContent=`Live standings · room ${roomCode.toUpperCase()}`;
  $('boardCtl').innerHTML='<button class="btn red" id="endBtn" style="flex:1">End race</button>';$('endBtn').onclick=endClassRace;
  await sendSetup()};
@@ -859,14 +939,14 @@ function showStudentResults(ended){state='results';$('hud').hidden=true;$('speed
  const draw=()=>{if(state!=='results'||isHost)return;const st=standings(),place=st.findIndex(s=>s.me)+1;
   $('rTitle').textContent=me.done?(place===1?'You won the class race!':`You finished ${ord(place)}`):'The teacher ended the race';
   $('rSub').textContent=`${me.name} · ${COURSES[course].name} · room ${roomCode.toUpperCase()}`+(ended?'':' · standings update as classmates finish');
-  $('rPod').innerHTML=st.map((s,i)=>podRow(s,i,`${s.correct}/${s.asked} correct`)).join('')};
+  $('rPod').innerHTML=teamCards(st)+st.map((s,i)=>podRow(s,i,`${s.correct}/${s.asked} correct`)).join('')};
  draw();clearInterval(resTimer);resTimer=setInterval(draw,1000);
  $('rStats').innerHTML=myStats();reviewTable();$('again').hidden=true;$('ovRes').hidden=false;renderAllStats();sendPresence(true)}
-let classText='';
+let classText='',lastClass=null;
 function showHostResults(){state='hostresults';$('board').hidden=true;
  const st=standings();const qs=raceSet.qs,agg=qs.map(()=>({t:0,c:0}));remotes.forEach(r=>{if(r.racer)r.log.forEach(e=>{const a=agg[e[0]];if(a){a.t++;if(e[1])a.c++}})});
  $('rTitle').textContent=`Class results · room ${roomCode.toUpperCase()}`;$('rSub').textContent=`${COURSES[course].name} · ${raceSet.name} · ${st.length} racers · ${st.filter(s=>s.done).length} finished`;
- $('rPod').innerHTML=st.map((s,i)=>podRow(s,i,`${s.correct}/${s.asked} correct`)).join('')||'<p>No racers.</p>';
+ $('rPod').innerHTML=st.length?teamCards(st)+st.map((s,i)=>podRow(s,i,`${s.correct}/${s.asked} correct`+(raceRules.teams&&TEAMS[s.team]?` · Team ${TEAMS[s.team].n}`:''))).join(''):'<p>No racers.</p>';lastClass={st,qs,agg};
  const T=agg.reduce((s,a)=>s+a.t,0),C=agg.reduce((s,a)=>s+a.c,0);
  $('rStats').innerHTML=`<div class="stat"><b>${T?Math.round(100*C/T):0}%</b>class accuracy</div><div class="stat"><b>${T}</b>answers given</div><div class="stat"><b>${st.length}</b>racers</div>`;
  $('rTabTitle').textContent='Questions, hardest first';$('rHead').innerHTML='<tr><th>Question</th><th>Correct answer</th><th class="num">Answered</th><th>Class accuracy</th></tr>';
@@ -879,6 +959,25 @@ $('again').onclick=()=>{if(mode==='class'&&isHost){hideAll();state='host';$('aga
 $('resMenu').onclick=async()=>{clearInterval(resTimer);if(mode==='class')await leaveRoom();$('again').textContent='Race again';showStart()};
 $('copyRes').onclick=async()=>{let txt;if(state==='hostresults')txt=classText;else{const right=qLog.filter(x=>x.ok).length;txt=[`Quiz Kart results: ${me.name}`,`Course: ${COURSES[course].name}`,`Set: ${raceSet.name}`,`${$('rTitle').textContent}`,`Score: ${right}/${qLog.length}`,`Time: ${fmt(me.done?me.time:raceT)}`,'',...qLog.map((r,i)=>`${i+1}. ${r.q} | answered: ${r.pick} | correct: ${r.a} | ${r.ok?'correct':'missed'}`)].join('\n')}
  try{await navigator.clipboard.writeText(txt);$('copyRes').textContent='Copied!'}catch(e){$('copyRes').textContent='Copy blocked'}setTimeout(()=>$('copyRes').textContent='Copy results',1600)};
+function csvCell(v){v=String(v??'');return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function downloadCSV(name,rows){const txt='﻿'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n');const b=new Blob([txt],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
+const today=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const fileSafe=t=>String(t).replace(/[^A-Za-z0-9 _-]+/g,'').trim().replace(/\s+/g,'-').slice(0,40)||'set';
+$('dlCsv').onclick=()=>{
+ if(state==='hostresults'&&lastClass){const {st,qs,agg}=lastClass;const pts=playerPoints(st),teams=raceRules.teams||0;
+  const rows=[['Quiz Kart class results'],['Date',today()],['Room',roomCode.toUpperCase()],['Course',COURSES[course].name],['Question set',raceSet.name],['Laps',raceRules.laps],[],
+   ['Place','Name','Team','Finished','Time (seconds)','Correct','Answered','Accuracy %','Points']];
+  st.forEach((s,i)=>rows.push([i+1,s.name,teams&&TEAMS[s.team]?TEAMS[s.team].n:'',s.done?'yes':'no',s.done?(+s.time).toFixed(1):'',s.correct,s.asked,s.asked?Math.round(100*s.correct/s.asked):'',pts.get(s)]));
+  if(teams){rows.push([],['Team','Points','Correct answers','Racers']);teamScores(st).forEach(t=>rows.push([t.n,t.pts,t.correct,t.racers]))}
+  rows.push([],['Question','Correct answer','Answered','Correct','Accuracy %']);qs.forEach((q,i)=>{const a=agg[i];rows.push([q.q,q.a,a.t,a.c,a.t?Math.round(100*a.c/a.t):''])});
+  rows.push([],['Answers by student (1 = correct, 0 = missed, blank = not asked)'],['Name',...qs.map((q,i)=>'Q'+(i+1))]);
+  st.forEach(s=>{const m={};(s.log||[]).forEach(e=>{m[e[0]]=e[1]?1:0});rows.push([s.name,...qs.map((q,i)=>i in m?m[i]:'')])});
+  rows.push([],['Q#','Question']);qs.forEach((q,i)=>rows.push(['Q'+(i+1),q.q]));
+  downloadCSV(`quiz-kart-class-${today()}-${fileSafe(raceSet.name)}.csv`,rows);return}
+ if(!me||!raceSet)return;const right=qLog.filter(x=>x.ok).length;
+ const rows=[['Quiz Kart results'],['Date',today()],['Racer',me.name],['Course',COURSES[course].name],['Question set',raceSet.name],['Result',$('rTitle').textContent],['Score',`${right}/${qLog.length}`],['Time (seconds)',(me.done?me.time:raceT).toFixed(1)],[],['#','Question','Your answer','Correct answer','Result']];
+ qLog.forEach((r,i)=>rows.push([i+1,r.q,r.pick,r.a,r.ok?'correct':'missed']));
+ downloadCSV(`quiz-kart-${fileSafe(me.name)}-${today()}.csv`,rows)};
 $('goBtn').onclick=startSolo;
 
 /* ================= screens ================= */
